@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>场地预约系统</title>
+<style>
+/* ==================== CSS 变量与基础样式 ==================== */
+:root {
+  --primary: #4361ee;
+  --primary-light: #eef1ff;
+  --success: #2ec4b6;
+  --success-light: #e8faf8;
+  --warning: #ff9f1c;
+  --warning-light: #fff5e6;
+  --danger: #e71d36;
+  --danger-light: #fde8ec;
+  --gray-50: #f8f9fa;
+  --gray-100: #f1f3f5;
+  --gray-200: #e9ecef;
+  --gray-300: #dee2e6;
+  --gray-400: #ced4da;
+  --gray-500: #adb5bd;
+  --gray-600: #868e96;
+  --gray-700: #495057;
+  --gray-800: #343a40;
+  --gray-900: #212529;
+  --radius: 8px;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--gray-50);
+  color: var(--gray-800);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ==================== 布局 ==================== */
+.app-header {
+  background: linear-gradient(135deg, var(--primary), #3a0ca3);
+  color: white;
+  padding: 0 24px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-lg);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.app-header h1 { font-size: 20px; font-weight: 600; letter-spacing: 1px; }
+.app-header .nav { display: flex; gap: 4px; }
+.app-header .nav button {
+  background: rgba(255,255,255,0.15);
+  border: none;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+.app-header .nav button:hover { background: rgba(255,255,255,0.25); }
+.app-header .nav button.active { background: rgba(255,255,255,0.3); font-weight: 600; }
+
+.main-content { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+/* ==================== 卡片 ==================== */
+.card {
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--gray-200);
+}
+.card-header h2 { font-size: 18px; color: var(--gray-900); }
+
+/* ==================== 按钮 ==================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: #3a56d4; }
+.btn-success { background: var(--success); color: white; }
+.btn-success:hover { background: #25a89c; }
+.btn-warning { background: var(--warning); color: white; }
+.btn-warning:hover { background: #e68f1a; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: #d01830; }
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--gray-300);
+  color: var(--gray-700);
+}
+.btn-outline:hover { background: var(--gray-100); }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+
+/* ==================== 表单 ==================== */
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--gray-700);
+}
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--gray-300);
+  border-radius: 6px;
+  font-size: 14px;
+  transition: border-color 0.2s;
+  font-family: inherit;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(67,97,238,0.1);
+}
+.form-group textarea { resize: vertical; min-height: 80px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+/* ==================== 表格 ==================== */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--gray-200); }
+th { background: var(--gray-50); font-weight: 600; color: var(--gray-700); white-space: nowrap; }
+tr:hover { background: var(--gray-50); }
+
+/* ==================== 状态标签 ==================== */
+.status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.status-pending { background: var(--warning-light); color: #b36b00; }
+.status-approved { background: var(--success-light); color: #1a8a7f; }
+.status-rejected { background: var(--danger-light); color: #c4142d; }
+.status-cancelled { background: var(--gray-100); color: var(--gray-600); }
+
+/* ==================== 模态框 ==================== */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s;
+}
+.modal-overlay.show { opacity: 1; visibility: visible; }
+.modal {
+  background: white;
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  width: 90%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+  transform: translateY(20px);
+  transition: transform 0.3s;
+}
+.modal-overlay.show .modal { transform: translateY(0); }
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--gray-200);
+}
+.modal-header h3 { font-size: 18px; }
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--gray-500);
+  padding: 4px;
+}
+.modal-close:hover { color: var(--gray-800); }
+.modal-body { padding: 24px; }
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--gray-200);
+}
+
+/* ==================== 日历视图 ==================== */
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.calendar-nav button {
+  background: var(--gray-100);
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+}
+.calendar-nav button:hover { background: var(--gray-200); }
+.calendar-nav .current-date { font-size: 18px; font-weight: 600; min-width: 180px; text-align: center; }
+
+.time-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.time-slot {
+  padding: 10px 8px;
+  border: 2px solid var(--gray-200);
+  border-radius: 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 13px;
+}
+.time-slot:hover:not(.busy) { border-color: var(--primary); background: var(--primary-light); }
+.time-slot.selected { border-color: var(--primary); background: var(--primary-light); font-weight: 600; }
+.time-slot.busy {
+  background: var(--danger-light);
+  border-color: var(--danger);
+  color: var(--danger);
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+.time-slot .slot-label { font-size: 11px; color: var(--gray-500); margin-top: 2px; }
+.time-slot.busy .slot-label { color: var(--danger); }
+
+/* ==================== 统计卡片 ==================== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: white;
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.stat-card .stat-value { font-size: 32px; font-weight: 700; color: var(--primary); }
+.stat-card .stat-label { font-size: 14px; color: var(--gray-600); margin-top: 4px; }
+.stat-card.warning .stat-value { color: var(--warning); }
+.stat-card.success .stat-value { color: var(--success); }
+
+/* ==================== 筛选栏 ==================== */
+.filter-bar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.filter-bar input, .filter-bar select {
+  padding: 8px 12px;
+  border: 1px solid var(--gray-300);
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+/* ==================== 分页 ==================== */
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+.pagination button {
+  padding: 6px 12px;
+  border: 1px solid var(--gray-300);
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.pagination button:hover:not(:disabled) { background: var(--gray-100); }
+.pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
+.pagination .page-info { font-size: 13px; color: var(--gray-600); }
+
+/* ==================== Toast 提示 ==================== */
+.toast-container {
+  position: fixed;
+  top: 80px;
+  right: 24px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  padding: 12px 20px;
+  border-radius: 8px;
+  color: white;
+  font-size: 14px;
+  box-shadow: var(--shadow-lg);
+  animation: slideIn 0.3s ease;
+  max-width: 360px;
+}
+.toast-success { background: var(--success); }
+.toast-error { background: var(--danger); }
+.toast-warning { background: var(--warning); }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ==================== 登录页 ==================== */
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+.login-box {
+  background: white;
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  padding: 40px;
+  width: 90%;
+  max-width: 400px;
+}
+.login-box h2 { text-align: center; margin-bottom: 8px; color: var(--gray-900); }
+.login-box .subtitle { text-align: center; color: var(--gray-600); margin-bottom: 24px; font-size: 14px; }
+.login-box .btn { width: 100%; justify-content: center; padding: 12px; font-size: 16px; }
+
+/* ==================== 隐藏/显示 ==================== */
+.hidden { display: none !important; }
+
+/* ==================== 响应式 ==================== */
+@media (max-width: 768px) {
+  .app-header { padding: 0 12px; }
+  .app-header h1 { font-size: 16px; }
+  .app-header .nav button { padding: 6px 10px; font-size: 12px; }
+  .main-content { padding: 12px; }
+  .form-row, .form-row-3 { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .time-slots { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+}
+
+/* ==================== 空状态 ==================== */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--gray-500);
+}
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state p { font-size: 15px; }
+
+/* ==================== 场地卡片 ==================== */
+.venue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.venue-card {
+  background: white;
+  border: 2px solid var(--gray-200);
+  border-radius: var(--radius);
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.venue-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+.venue-card.selected { border-color: var(--primary); background: var(--primary-light); }
+.venue-card h3 { font-size: 16px; margin-bottom: 8px; }
+.venue-card .info { font-size: 13px; color: var(--gray-600); }
+.venue-card .info span { display: inline-block; margin-right: 12px; }
+.venue-card .type-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--primary-light);
+  color: var(--primary);
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+/* ==================== Tab 切换 ==================== */
+.tabs { display: flex; gap: 0; border-bottom: 2px solid var(--gray-200); margin-bottom: 20px; }
+.tab {
+  padding: 10px 20px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--gray-600);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.2s;
+}
+.tab:hover { color: var(--primary); }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- Toast 容器 -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ==================== 登录页 ==================== -->
+<div id="loginPage" class="login-page hidden">
+  <div class="login-box">
+    <h2>🔐 管理端登录</h2>
+    <p class="subtitle">场地预约系统后台管理</p>
+    <div class="form-group">
+      <label>用户名</label>
+      <input type="text" id="loginUsername" placeholder="请输入用户名" value="admin">
+    </div>
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" id="loginPassword" placeholder="请输入密码" value="admin123">
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()" style="margin-top:8px">登 录</button>
+    <p style="text-align:center;margin-top:16px">
+      <a href="#" onclick="showPage('home')" style="color:var(--primary);font-size:13px">← 返回首页</a>
+    </p>
+  </div>
+</div>
+
+<!-- ==================== 主应用 ==================== -->
+<div id="app">
+  <!-- 顶部导航 -->
+  <header class="app-header">
+    <h1>🏠 场地预约系统</h1>
+    <nav class="nav">
+      <button class="active" onclick="showPage('home')" id="navHome">📋 首页</button>
+      <button onclick="showPage('booking')" id="navBooking">📝 预约申请</button>
+      <button onclick="showPage('query')" id="navQuery">🔍 预约查询</button>
+      <button onclick="showPage('admin')" id="navAdmin">⚙️ 管理后台</button>
+      <button onclick="doLogout()" id="navLogout" class="hidden">退出</button>
+    </nav>
+  </header>
+
+  <div class="main-content">
+    <!-- ==================== 首页 ==================== -->
+    <div id="pageHome">
+      <div class="card">
+        <h2 style="margin-bottom:16px">欢迎使用场地预约系统</h2>
+        <p style="color:var(--gray-600);margin-bottom:20px">
+          本系统支持在线预约场地，管理员审核通过后即可使用。请选择以下操作：
+        </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="showPage('booking')">📝 我要预约</button>
+          <button class="btn btn-outline" onclick="showPage('query')">🔍 查看预约</button>
+          <button class="btn btn-outline" onclick="showPage('admin')">⚙️ 管理后台</button>
+        </div>
+      </div>
+
+      <!-- 快速查看可用场地 -->
+      <div class="card">
+        <div class="card-header">
+          <h2>🏟️ 可用场地</h2>
+          <button class="btn btn-outline btn-sm" onclick="loadVenuesForHome()">刷新</button>
+        </div>
+        <div id="homeVenueList" class="venue-grid">
+          <div class="empty-state"><div class="icon">🏟️</div><p>加载中...</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 预约申请页 ==================== -->
+    <div id="pageBooking" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>📝 场地预约申请</h2>
+        </div>
+
+        <!-- 步骤1: 选择场地 -->
+        <div id="bookingStep1">
+          <h3 style="margin-bottom:12px;font-size:16px">第一步：选择场地</h3>
+          <div class="filter-bar">
+            <select id="filterType" onchange="loadVenuesForBooking()">
+              <option value="">全部类型</option>
+            </select>
+          </div>
+          <div id="bookingVenueList" class="venue-grid">
+            <div class="empty-state"><div class="icon">🏟️</div><p>请选择场地类型</p></div>
+          </div>
+        </div>
+
+        <!-- 步骤2: 选择时间 -->
+        <div id="bookingStep2" class="hidden">
+          <h3 style="margin-bottom:12px;font-size:16px">
+            第二步：选择时间
+            <button class="btn btn-outline btn-sm" onclick="backToStep1()" style="margin-left:12px">← 返回选择场地</button>
+          </h3>
+          <p id="selectedVenueInfo" style="color:var(--gray-600);margin-bottom:16px;font-size:14px"></p>
+
+          <div class="calendar-nav">
+            <button onclick="changeDate(-1)">◀</button>
+            <span class="current-date" id="currentDate"></span>
+            <button onclick="changeDate(1)">▶</button>
+            <button class="btn btn-outline btn-sm" onclick="goToday()">今天</button>
+          </div>
+
+          <div id="timeSlotsContainer" class="time-slots"></div>
+
+          <div id="selectedTimeInfo" style="margin-top:16px;padding:12px;background:var(--primary-light);border-radius:8px;font-size:14px;display:none">
+          </div>
+
+          <div style="margin-top:20px">
+            <button class="btn btn-primary" id="btnToStep3" onclick="goToStep3()" disabled>下一步：填写信息 →</button>
+          </div>
+        </div>
+
+        <!-- 步骤3: 填写信息 -->
+        <div id="bookingStep3" class="hidden">
+          <h3 style="margin-bottom:12px;font-size:16px">
+            第三步：填写申请信息
+            <button class="btn btn-outline btn-sm" onclick="backToStep2()" style="margin-left:12px">← 返回选择时间</button>
+          </h3>
+          <div id="bookingSummary" style="padding:12px;background:var(--gray-50);border-radius:8px;margin-bottom:16px;font-size:14px"></div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>申请人姓名 *</label>
+              <input type="text" id="applicantName" placeholder="请输入姓名">
+            </div>
+            <div class="form-group">
+              <label>联系电话</label>
+              <input type="tel" id="applicantPhone" placeholder="请输入电话">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>所属部门</label>
+            <input type="text" id="applicantDept" placeholder="请输入部门">
+          </div>
+          <div class="form-group">
+            <label>使用目的 *</label>
+            <textarea id="bookingPurpose" placeholder="请简要描述使用目的"></textarea>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:20px">
+            <button class="btn btn-primary" onclick="submitBooking()">提交申请</button>
+            <button class="btn btn-outline" onclick="backToStep1()">取消</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 预约查询页 ==================== -->
+    <div id="pageQuery" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>🔍 预约查询</h2>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="queryKeyword" placeholder="搜索姓名/目的" style="width:180px">
+          <select id="queryVenue">
+            <option value="">全部场地</option>
+          </select>
+          <select id="queryStatus">
+            <option value="">全部状态</option>
+            <option value="pending">待审核</option>
+            <option value="approved">已通过</option>
+            <option value="rejected">已驳回</option>
+            <option value="cancelled">已取消</option>
+          </select>
+          <input type="date" id="queryDateFrom">
+          <span>至</span>
+          <input type="date" id="queryDateTo">
+          <button class="btn btn-primary btn-sm" onclick="queryBookings(1)">搜索</button>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>场地</th>
+                <th>日期</th>
+                <th>时段</th>
+                <th>申请人</th>
+                <th>部门</th>
+                <th>目的</th>
+                <th>状态</th>
+                <th>申请时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="queryResultBody">
+              <tr><td colspan="9" class="empty-state"><div class="icon">🔍</div><p>请输入查询条件</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="queryPagination" class="pagination"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 管理后台 ==================== -->
+    <div id="pageAdmin" class="hidden">
+      <!-- 未登录提示 -->
+      <div id="adminLoginPrompt" class="card">
+        <div class="empty-state">
+          <div class="icon">🔒</div>
+          <p>请先登录管理后台</p>
+          <button class="btn btn-primary" onclick="showLoginPage()" style="margin-top:12px">前往登录</button>
+        </div>
+      </div>
+
+      <!-- 管理内容（登录后显示） -->
+      <div id="adminContent" class="hidden">
+        <!-- 统计概览 -->
+        <div class="stats-grid" id="statsGrid">
+          <div class="stat-card"><div class="stat-value" id="statVenues">-</div><div class="stat-label">场地总数</div></div>
+          <div class="stat-card warning"><div class="stat-value" id="statPending">-</div><div class="stat-label">待审核</div></div>
+          <div class="stat-card success"><div class="stat-value" id="statApproved">-</div><div class="stat-label">已通过</div></div>
+          <div class="stat-card"><div class="stat-value" id="statToday">-</div><div class="stat-label">今日预约</div></div>
+        </div>
+
+        <!-- 管理Tab -->
+        <div class="tabs">
+          <button class="tab active" onclick="switchAdminTab('bookings')">预约审核</button>
+          <button class="tab" onclick="switchAdminTab('venues')">场地管理</button>
+          <button class="tab" onclick="switchAdminTab('types')">类型配置</button>
+        </div>
+
+        <!-- 预约审核 -->
+        <div id="adminTabBookings" class="card">
+          <div class="card-header">
+            <h2>📋 预约审核</h2>
+            <div class="filter-bar" style="margin-bottom:0">
+              <select id="adminFilterStatus" onchange="loadAdminBookings(1)">
+                <option value="pending">待审核</option>
+                <option value="">全部</option>
+                <option value="approved">已通过</option>
+                <option value="rejected">已驳回</option>
+                <option value="cancelled">已取消</option>
+              </select>
+              <select id="adminFilterVenue" onchange="loadAdminBookings(1)">
+                <option value="">全部场地</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>场地</th>
+                  <th>日期</th>
+                  <th>时段</th>
+                  <th>申请人</th>
+                  <th>电话</th>
+                  <th>部门</th>
+                  <th>目的</th>
+                  <th>状态</th>
+                  <th>申请时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="adminBookingsBody">
+                <tr><td colspan="10" class="empty-state"><p>加载中...</p></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="adminBookingsPagination" class="pagination"></div>
+        </div>
+
+        <!-- 场地管理 -->
+        <div id="adminTabVenues" class="card hidden">
+          <div class="card-header">
+            <h2>🏟️ 场地管理</h2>
+            <button class="btn btn-primary" onclick="showVenueModal()">+ 新增场地</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>名称</th>
+                  <th>类型</th>
+                  <th>容量</th>
+                  <th>位置</th>
+                  <th>描述</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="adminVenuesBody">
+                <tr><td colspan="6" class="empty-state"><p>加载中...</p></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 类型配置 -->
+        <div id="adminTabTypes" class="card hidden">
+          <div class="card-header">
+            <h2>🏷️ 场地类型配置</h2>
+            <button class="btn btn-primary" onclick="showTypeModal()">+ 新增类型</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>类型名称</th>
+                  <th>预约单位</th>
+                  <th>描述</th>
+                  <th>排序</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="adminTypesBody">
+                <tr><td colspan="5" class="empty-state"><p>加载中...</p></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：审核 ==================== -->
+<div class="modal-overlay" id="reviewModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="reviewModalTitle">审核预约</h3>
+      <button class="modal-close" onclick="closeModal('reviewModal')">&times;</button>
+    </div>
+    <div class="modal-body" id="reviewModalBody"></div>
+    <div class="modal-footer" id="reviewModalFooter"></div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：场地编辑 ==================== -->
+<div class="modal-overlay" id="venueModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="venueModalTitle">新增场地</h3>
+      <button class="modal-close" onclick="closeModal('venueModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editVenueId">
+      <div class="form-group">
+        <label>场地名称 *</label>
+        <input type="text" id="venueName" placeholder="请输入场地名称">
+      </div>
+      <div class="form-group">
+        <label>场地类型 *</label>
+        <select id="venueType"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>容量（人）</label>
+          <input type="number" id="venueCapacity" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>位置</label>
+          <input type="text" id="venueLocation" placeholder="如：A栋3楼">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>描述</label>
+        <textarea id="venueDescription" placeholder="场地描述信息"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('venueModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveVenue()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：类型编辑 ==================== -->
+<div class="modal-overlay" id="typeModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="typeModalTitle">新增类型</h3>
+      <button class="modal-close" onclick="closeModal('typeModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editTypeId">
+      <div class="form-group">
+        <label>类型名称 *</label>
+        <input type="text" id="typeName" placeholder="如：会议室">
+      </div>
+      <div class="form-group">
+        <label>预约单位 *</label>
+        <select id="typeUnit">
+          <option value="hour">按小时</option>
+          <option value="half_day">按半天</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>描述</label>
+        <textarea id="typeDescription" placeholder="类型描述"></textarea>
+      </div>
+      <div class="form-group">
+        <label>排序（数字越小越靠前）</label>
+        <input type="number" id="typeSort" value="0">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('typeModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveType()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 模态框：预约详情 ==================== -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>预约详情</h3>
+      <button class="modal-close" onclick="closeModal('detailModal')">&times;</button>
+    </div>
+    <div class="modal-body" id="detailModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('detailModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 全局状态 ====================
+const API = '';
+let state = {
+  currentPage: 'home',
+  isAdmin: false,
+  adminToken: null,
+  adminName: null,
+  // 预约流程
+  selectedVenue: null,
+  selectedDate: new Date(),
+  selectedSlots: [],
+  bookingUnit: 'hour',
+  // 缓存
+  venueTypes: [],
+  venues: [],
+};
+
+// ==================== 工具函数 ====================
+function toast(msg, type = 'success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+function formatDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatDateCN(dateStr) {
+  const [y, m, d] = dateStr.split('-');
+  return `${y}年${parseInt(m)}月${parseInt(d)}日`;
+}
+
+function statusText(s) {
+  return { pending: '待审核', approved: '已通过', rejected: '已驳回', cancelled: '已取消' }[s] || s;
+}
+
+function statusClass(s) {
+  return `status-${s}`;
+}
+
+function unitText(u) {
+  return u === 'half_day' ? '半天' : '小时';
+}
+
+async function api(url, options = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (state.adminToken) headers['Authorization'] = `Bearer ${state.adminToken}`;
+  const res = await fetch(API + url, { ...options, headers });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || '请求失败');
+  }
+  return data;
+}
+
+// ==================== 页面路由 ====================
+function showPage(page) {
+  state.currentPage = page;
+  document.querySelectorAll('[id^="page"]').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.app-header .nav button').forEach(el => el.classList.remove('active'));
+
+  const pageEl = document.getElementById('page' + page.charAt(0).toUpperCase() + page.slice(1));
+  if (pageEl) pageEl.classList.remove('hidden');
+
+  const navEl = document.getElementById('nav' + page.charAt(0).toUpperCase() + page.slice(1));
+  if (navEl) navEl.classList.add('active');
+
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+
+  // 页面初始化
+  if (page === 'home') loadVenuesForHome();
+  if (page === 'booking') initBookingPage();
+  if (page === 'query') initQueryPage();
+  if (page === 'admin') initAdminPage();
+}
+
+function showLoginPage() {
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('loginPage').classList.remove('hidden');
+}
+
+// ==================== 认证 ====================
+async function doLogin() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!username || !password) return toast('请输入用户名和密码', 'error');
+
+  try {
+    const data = await api('/api/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password })
+    });
+    state.isAdmin = true;
+    state.adminToken = data.token;
+    state.adminName = data.username;
+    localStorage.setItem('adminToken', data.token);
+    localStorage.setItem('adminName', data.username);
+    document.getElementById('navLogout').classList.remove('hidden');
+    toast('登录成功');
+    showPage('admin');
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+function doLogout() {
+  state.isAdmin = false;
+  state.adminToken = null;
+  state.adminName = null;
+  localStorage.removeItem('adminToken');
+  localStorage.removeItem('adminName');
+  document.getElementById('navLogout').classList.add('hidden');
+  toast('已退出登录');
+  showPage('home');
+}
+
+function checkAuth() {
+  const token = localStorage.getItem('adminToken');
+  if (token) {
+    state.isAdmin = true;
+    state.adminToken = token;
+    state.adminName = localStorage.getItem('adminName');
+    document.getElementById('navLogout').classList.remove('hidden');
+  }
+}
+
+// ==================== 首页 ====================
+async function loadVenuesForHome() {
+  try {
+    const venues = await api('/api/venues');
+    const types = await api('/api/venue-types');
+    const typeMap = {};
+    types.forEach(t => typeMap[t.id] = t);
+
+    const container = document.getElementById('homeVenueList');
+    if (venues.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="icon">🏟️</div><p>暂无场地</p></div>';
+      return;
+    }
+    container.innerHTML = venues.map(v => `
+      <div class="venue-card" onclick="showPage('booking')">
+        <span class="type-badge">${typeMap[v.type_id]?.name || '未知'}</span>
+        <h3>${v.name}</h3>
+        <div class="info">
+          <span>📍 ${v.location || '未设置'}</span>
+          <span>👥 ${v.capacity || '-'}人</span>
+          <span>⏰ ${unitText(typeMap[v.type_id]?.booking_unit)}</span>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    toast('加载场地失败', 'error');
+  }
+}
+
+// ==================== 预约申请 ====================
+async function initBookingPage() {
+  state.selectedVenue = null;
+  state.selectedSlots = [];
+  document.getElementById('bookingStep1').classList.remove('hidden');
+  document.getElementById('bookingStep2').classList.add('hidden');
+  document.getElementById('bookingStep3').classList.add('hidden');
+
+  // 加载类型筛选
+  try {
+    const types = await api('/api/venue-types');
+    state.venueTypes = types;
+    const sel = document.getElementById('filterType');
+    sel.innerHTML = '<option value="">全部类型</option>' +
+      types.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+    loadVenuesForBooking();
+  } catch (e) {
+    toast('加载类型失败', 'error');
+  }
+}
+
+async function loadVenuesForBooking() {
+  const typeId = document.getElementById('filterType').value;
+  const url = typeId ? `/api/venues?type_id=${typeId}` : '/api/venues';
+  try {
+    const venues = await api(url);
+    const typeMap = {};
+    state.venueTypes.forEach(t => typeMap[t.id] = t);
+
+    const container = document.getElementById('bookingVenueList');
+    if (venues.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="icon">🏟️</div><p>暂无可用场地</p></div>';
+      return;
+    }
+    container.innerHTML = venues.map(v => `
+      <div class="venue-card" onclick="selectVenue(${v.id})">
+        <span class="type-badge">${typeMap[v.type_id]?.name || '未知'}</span>
+        <h3>${v.name}</h3>
+        <div class="info">
+          <span>📍 ${v.location || '未设置'}</span>
+          <span>👥 ${v.capacity || '-'}人</span>
+          <span>⏰ 预约单位：${unitText(typeMap[v.type_id]?.booking_unit)}</span>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    toast('加载场地失败', 'error');
+  }
+}
+
+async function selectVenue(venueId) {
+  try {
+    const venue = await api(`/api/venues/${venueId}`);
+    state.selectedVenue = venue;
+    state.bookingUnit = venue.booking_unit;
+    state.selectedSlots = [];
+    state.selectedDate = new Date();
+
+    document.getElementById('selectedVenueInfo').innerHTML =
+      `已选择：<strong>${venue.name}</strong> (${venue.type_name}) — 预约单位：${unitText(venue.booking_unit)}`;
+
+    document.getElementById('bookingStep1').classList.add('hidden');
+    document.getElementById('bookingStep2').classList.remove('hidden');
+    renderTimeSlots();
+  } catch (e) {
+    toast('获取场地信息失败', 'error');
+  }
+}
+
+function backToStep1() {
+  document.getElementById('bookingStep1').classList.remove('hidden');
+  document.getElementById('bookingStep2').classList.add('hidden');
+  document.getElementById('bookingStep3').classList.add('hidden');
+}
+
+function backToStep2() {
+  document.getElementById('bookingStep2').classList.remove('hidden');
+  document.getElementById('bookingStep3').classList.add('hidden');
+}
+
+function changeDate(offset) {
+  state.selectedDate.setDate(state.selectedDate.getDate() + offset);
+  state.selectedSlots = [];
+  renderTimeSlots();
+}
+
+function goToday() {
+  state.selectedDate = new Date();
+  state.selectedSlots = [];
+  renderTimeSlots();
+}
+
+async function renderTimeSlots() {
+  const dateStr = formatDate(state.selectedDate);
+  document.getElementById('currentDate').textContent = formatDateCN(dateStr);
+
+  const container = document.getElementById('timeSlotsContainer');
+  container.innerHTML = '<div class="empty-state"><p>加载中...</p></div>';
+
+  try {
+    // 获取已占用时段
+    const schedule = await api(`/api/bookings/schedule?venue_id=${state.selectedVenue.id}&date=${dateStr}`);
+    const busySlots = schedule.slots || [];
+
+    let slots = [];
+    if (state.bookingUnit === 'hour') {
+      // 按小时：8:00 - 21:00
+      for (let h = 8; h < 21; h++) {
+        const start = `${String(h).padStart(2,'0')}:00`;
+        const end = `${String(h+1).padStart(2,'0')}:00`;
+        const busy = busySlots.some(s => s.start_time < end && s.end_time > start);
+        slots.push({ start, end, busy, label: `${start}-${end}` });
+      }
+    } else {
+      // 按半天
+      slots = [
+        { start: '08:00', end: '12:00', busy: busySlots.some(s => s.start_time < '12:00' && s.end_time > '08:00'), label: '上午 8:00-12:00' },
+        { start: '13:00', end: '17:00', busy: busySlots.some(s => s.start_time < '17:00' && s.end_time > '13:00'), label: '下午 13:00-17:00' },
+        { start: '18:00', end: '21:00', busy: busySlots.some(s => s.start_time < '21:00' && s.end_time > '18:00'), label: '晚上 18:00-21:00' },
+      ];
+    }
+
+    container.innerHTML = slots.map((s, i) => `
+      <div class="time-slot ${s.busy ? 'busy' : ''} ${state.selectedSlots.includes(i) ? 'selected' : ''}"
+           onclick="${s.busy ? '' : `toggleSlot(${i})`}">
+        <div>${s.label}</div>
+        <div class="slot-label">${s.busy ? '已占用' : '可预约'}</div>
+      </div>
+    `).join('');
+
+    updateSelectedTimeInfo(slots);
+  } catch (e) {
+    container.innerHTML = '<div class="empty-state"><p>加载失败</p></div>';
+  }
+}
+
+function toggleSlot(index) {
+  const idx = state.selectedSlots.indexOf(index);
+  if (idx >= 0) {
+    state.selectedSlots.splice(idx, 1);
+  } else {
+    state.selectedSlots.push(index);
+    state.selectedSlots.sort((a, b) => a - b);
+  }
+  renderTimeSlots();
+}
+
+function updateSelectedTimeInfo(slots) {
+  const info = document.getElementById('selectedTimeInfo');
+  const btn = document.getElementById('btnToStep3');
+
+  if (state.selectedSlots.length === 0) {
+    info.style.display = 'none';
+    btn.disabled = true;
+    return;
+  }
+
+  const selected = state.selectedSlots.map(i => slots[i]).filter(Boolean);
+  const allStart = selected[0].start;
+  const allEnd = selected[selected.length - 1].end;
+
+  info.style.display = 'block';
+  info.innerHTML = `✅ 已选择 <strong>${selected.length}</strong> 个时段：${allStart} - ${allEnd}`;
+  btn.disabled = false;
+}
+
+function goToStep3() {
+  const dateStr = formatDate(state.selectedDate);
+  const slots = state.selectedSlots;
+
+  // 获取实际时间
+  let slotsHtml = '';
+  if (state.bookingUnit === 'hour') {
+    const times = slots.map(i => {
+      const h = i + 8;
+      return `${String(h).padStart(2,'0')}:00-${String(h+1).padStart(2,'0')}:00`;
+    });
+    slotsHtml = times.join('、');
+  } else {
+    const names = ['上午 8:00-12:00', '下午 13:00-17:00', '晚上 18:00-21:00'];
+    slotsHtml = slots.map(i => names[i]).join('、');
+  }
+
+  document.getElementById('bookingSummary').innerHTML = `
+    <strong>场地：</strong>${state.selectedVenue.name}<br>
+    <strong>日期：</strong>${formatDateCN(dateStr)}<br>
+    <strong>时段：</strong>${slotsHtml}
+  `;
+
+  document.getElementById('bookingStep2').classList.add('hidden');
+  document.getElementById('bookingStep3').classList.remove('hidden');
+}
+
+async function submitBooking() {
+  const name = document.getElementById('applicantName').value.trim();
+  const phone = document.getElementById('applicantPhone').value.trim();
+  const dept = document.getElementById('applicantDept').value.trim();
+  const purpose = document.getElementById('bookingPurpose').value.trim();
+
+  if (!name) return toast('请输入申请人姓名', 'error');
+  if (!purpose) return toast('请输入使用目的', 'error');
+
+  const dateStr = formatDate(state.selectedDate);
+  const slots = state.selectedSlots;
+
+  let startTime, endTime;
+  if (state.bookingUnit === 'hour') {
+    startTime = `${String(slots[0] + 8).padStart(2,'0')}:00`;
+    endTime = `${String(slots[slots.length - 1] + 9).padStart(2,'0')}:00`;
+  } else {
+    const timeMap = [
+      ['08:00', '12:00'],
+      ['13:00', '17:00'],
+      ['18:00', '21:00']
+    ];
+    startTime = timeMap[slots[0]][0];
+    endTime = timeMap[slots[slots.length - 1]][1];
+  }
+
+  try {
+    await api('/api/bookings', {
+      method: 'POST',
+      body: JSON.stringify({
+        venue_id: state.selectedVenue.id,
+        applicant_name: name,
+        applicant_phone: phone,
+        applicant_dept: dept,
+        booking_date: dateStr,
+        start_time: startTime,
+        end_time: endTime,
+        purpose
+      })
+    });
+    toast('预约申请已提交，请等待审核！');
+    // 清空表单
+    document.getElementById('applicantName').value = '';
+    document.getElementById('applicantPhone').value = '';
+    document.getElementById('applicantDept').value = '';
+    document.getElementById('bookingPurpose').value = '';
+    showPage('query');
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+// ==================== 预约查询 ====================
+async function initQueryPage() {
+  try {
+    const venues = await api('/api/venues');
+    const sel = document.getElementById('queryVenue');
+    sel.innerHTML = '<option value="">全部场地</option>' +
+      venues.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+  } catch (e) {}
+}
+
+async function queryBookings(page = 1) {
+  const keyword = document.getElementById('queryKeyword').value.trim();
+  const venueId = document.getElementById('queryVenue').value;
+  const status = document.getElementById('queryStatus').value;
+  const dateFrom = document.getElementById('queryDateFrom').value;
+  const dateTo = document.getElementById('queryDateTo').value;
+
+  let url = `/api/bookings?page=${page}&page_size=15`;
+  if (keyword) url += `&keyword=${encodeURIComponent(keyword)}`;
+  if (venueId) url += `&venue_id=${venueId}`;
+  if (status) url += `&status=${status}`;
+  if (dateFrom) url += `&date_from=${dateFrom}`;
+  if (dateTo) url += `&date_to=${dateTo}`;
+
+  try {
+    const data = await api(url);
+    renderBookingsTable('queryResultBody', data.bookings, false);
+    renderPagination('queryPagination', data, (p) => queryBookings(p));
+  } catch (e) {
+    toast('查询失败', 'error');
+  }
+}
+
+function renderBookingsTable(containerId, bookings, showAdminActions = true) {
+  const tbody = document.getElementById(containerId);
+  if (bookings.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" class="empty-state"><div class="icon">📋</div><p>暂无预约记录</p></td></tr>';
+    return;
+  }
+  tbody.innerHTML = bookings.map(b => `
+    <tr>
+      <td>${b.venue_name || '-'}</td>
+      <td>${formatDateCN(b.booking_date)}</td>
+      <td>${b.start_time}-${b.end_time}</td>
+      <td>${b.applicant_name}</td>
+      <td>${b.applicant_dept || '-'}</td>
+      <td title="${b.purpose}">${b.purpose ? (b.purpose.length > 10 ? b.purpose.slice(0,10)+'...' : b.purpose) : '-'}</td>
+      <td><span class="status ${statusClass(b.status)}">${statusText(b.status)}</span></td>
+      <td>${b.created_at}</td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="showBookingDetail(${b.id})">详情</button>
+        ${b.status === 'pending' ? `<button class="btn btn-danger btn-sm" onclick="cancelBooking(${b.id})">取消</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderPagination(containerId, data, onPageChange) {
+  const container = document.getElementById(containerId);
+  if (data.total_pages <= 1) {
+    container.innerHTML = '';
+    return;
+  }
+  container.innerHTML = `
+    <button ${data.page <= 1 ? 'disabled' : ''} onclick="(${onPageChange})(${data.page - 1})">上一页</button>
+    <span class="page-info">第 ${data.page} / ${data.total_pages} 页（共 ${data.total} 条）</span>
+    <button ${data.page >= data.total_pages ? 'disabled' : ''} onclick="(${onPageChange})(${data.page + 1})">下一页</button>
+  `;
+}
+
+async function showBookingDetail(id) {
+  try {
+    const data = await api(`/api/bookings`);
+    const booking = data.bookings.find(b => b.id === id);
+    if (!booking) return toast('预约不存在', 'error');
+
+    document.getElementById('detailModalBody').innerHTML = `
+      <div style="display:grid;gap:12px">
+        <div><strong>场地：</strong>${booking.venue_name}</div>
+        <div><strong>日期：</strong>${formatDateCN(booking.booking_date)}</div>
+        <div><strong>时段：</strong>${booking.start_time} - ${booking.end_time}</div>
+        <div><strong>申请人：</strong>${booking.applicant_name}</div>
+        <div><strong>电话：</strong>${booking.applicant_phone || '-'}</div>
+        <div><strong>部门：</strong>${booking.applicant_dept || '-'}</div>
+        <div><strong>目的：</strong>${booking.purpose || '-'}</div>
+        <div><strong>状态：</strong><span class="status ${statusClass(booking.status)}">${statusText(booking.status)}</span></div>
+        <div><strong>申请时间：</strong>${booking.created_at}</div>
+        ${booking.admin_remark ? `<div><strong>审核备注：</strong>${booking.admin_remark}</div>` : ''}
+      </div>
+    `;
+    openModal('detailModal');
+  } catch (e) {
+    toast('获取详情失败', 'error');
+  }
+}
+
+async function cancelBooking(id) {
+  if (!confirm('确定要取消此预约吗？')) return;
+  try {
+    await api(`/api/bookings/${id}`, { method: 'DELETE' });
+    toast('预约已取消');
+    queryBookings();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+// ==================== 管理后台 ====================
+function initAdminPage() {
+  if (!state.isAdmin) {
+    document.getElementById('adminLoginPrompt').classList.remove('hidden');
+    document.getElementById('adminContent').classList.add('hidden');
+    return;
+  }
+  document.getElementById('adminLoginPrompt').classList.add('hidden');
+  document.getElementById('adminContent').classList.remove('hidden');
+  loadStats();
+  loadAdminBookings(1);
+  loadAdminVenues();
+  loadAdminTypes();
+  loadAdminVenueFilter();
+}
+
+async function loadStats() {
+  try {
+    const data = await api('/api/stats');
+    document.getElementById('statVenues').textContent = data.venue_count;
+    document.getElementById('statPending').textContent = data.pending_count;
+    document.getElementById('statApproved').textContent = data.approved_count;
+    document.getElementById('statToday').textContent = data.today_count;
+  } catch (e) {}
+}
+
+function switchAdminTab(tab) {
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  event.target.classList.add('active');
+
+  document.getElementById('adminTabBookings').classList.toggle('hidden', tab !== 'bookings');
+  document.getElementById('adminTabVenues').classList.toggle('hidden', tab !== 'venues');
+  document.getElementById('adminTabTypes').classList.toggle('hidden', tab !== 'types');
+}
+
+async function loadAdminVenueFilter() {
+  try {
+    const venues = await api('/api/venues');
+    const sel = document.getElementById('adminFilterVenue');
+    sel.innerHTML = '<option value="">全部场地</option>' +
+      venues.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+  } catch (e) {}
+}
+
+async function loadAdminBookings(page = 1) {
+  const status = document.getElementById('adminFilterStatus').value;
+  const venueId = document.getElementById('adminFilterVenue').value;
+
+  let url = `/api/admin/bookings?page=${page}&page_size=15`;
+  if (status) url += `&status=${status}`;
+  if (venueId) url += `&venue_id=${venueId}`;
+
+  try {
+    const data = await api(url);
+    const tbody = document.getElementById('adminBookingsBody');
+    if (data.bookings.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" class="empty-state"><div class="icon">📋</div><p>暂无预约记录</p></td></tr>';
+    } else {
+      tbody.innerHTML = data.bookings.map(b => `
+        <tr>
+          <td>${b.venue_name || '-'}</td>
+          <td>${formatDateCN(b.booking_date)}</td>
+          <td>${b.start_time}-${b.end_time}</td>
+          <td>${b.applicant_name}</td>
+          <td>${b.applicant_phone || '-'}</td>
+          <td>${b.applicant_dept || '-'}</td>
+          <td title="${b.purpose}">${b.purpose ? (b.purpose.length > 8 ? b.purpose.slice(0,8)+'...' : b.purpose) : '-'}</td>
+          <td><span class="status ${statusClass(b.status)}">${statusText(b.status)}</span></td>
+          <td style="white-space:nowrap">${b.created_at}</td>
+          <td style="white-space:nowrap">
+            ${b.status === 'pending' ? `
+              <button class="btn btn-success btn-sm" onclick="showReviewModal(${b.id},'approve')">通过</button>
+              <button class="btn btn-danger btn-sm" onclick="showReviewModal(${b.id},'reject')">驳回</button>
+            ` : `<button class="btn btn-outline btn-sm" onclick="showBookingDetail(${b.id})">详情</button>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+    renderPagination('adminBookingsPagination', data, (p) => loadAdminBookings(p));
+  } catch (e) {
+    toast('加载预约列表失败', 'error');
+  }
+}
+
+function showReviewModal(id, action) {
+  const title = action === 'approve' ? '确认通过' : '驳回预约';
+  document.getElementById('reviewModalTitle').textContent = title;
+
+  document.getElementById('reviewModalBody').innerHTML = `
+    <p style="margin-bottom:12px">${action === 'approve' ? '确认审核通过此预约？' : '请填写驳回原因：'}</p>
+    <div class="form-group">
+      <label>审核备注${action === 'reject' ? ' *' : ''}</label>
+      <textarea id="reviewRemark" placeholder="${action === 'approve' ? '可选备注' : '请输入驳回原因'}"></textarea>
+    </div>
+  `;
+
+  document.getElementById('reviewModalFooter').innerHTML = `
+    <button class="btn btn-outline" onclick="closeModal('reviewModal')">取消</button>
+    <button class="btn ${action === 'approve' ? 'btn-success' : 'btn-danger'}" onclick="doReview(${id},'${action}')">
+      ${action === 'approve' ? '确认通过' : '确认驳回'}
+    </button>
+  `;
+  openModal('reviewModal');
+}
+
+async function doReview(id, action) {
+  const remark = document.getElementById('reviewRemark').value.trim();
+  if (action === 'reject' && !remark) return toast('请填写驳回原因', 'error');
+
+  try {
+    await api(`/api/admin/bookings/${id}/${action}`, {
+      method: 'POST',
+      body: JSON.stringify({ remark })
+    });
+    toast(action === 'approve' ? '已审核通过' : '已驳回');
+    closeModal('reviewModal');
+    loadAdminBookings();
+    loadStats();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+// ==================== 场地管理 ====================
+async function loadAdminVenues() {
+  try {
+    const venues = await api('/api/venues');
+    const types = await api('/api/venue-types');
+    const typeMap = {};
+    types.forEach(t => typeMap[t.id] = t);
+
+    const tbody = document.getElementById('adminVenuesBody');
+    if (venues.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><p>暂无场地</p></td></tr>';
+      return;
+    }
+    tbody.innerHTML = venues.map(v => `
+      <tr>
+        <td><strong>${v.name}</strong></td>
+        <td>${typeMap[v.type_id]?.name || '-'}</td>
+        <td>${v.capacity || '-'}</td>
+        <td>${v.location || '-'}</td>
+        <td>${v.description ? (v.description.length > 15 ? v.description.slice(0,15)+'...' : v.description) : '-'}</td>
+        <td>
+          <button class="btn btn-outline btn-sm" onclick="editVenue(${v.id})">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteVenue(${v.id})">删除</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    toast('加载场地失败', 'error');
+  }
+}
+
+async function showVenueModal(venue = null) {
+  document.getElementById('venueModalTitle').textContent = venue ? '编辑场地' : '新增场地';
+  document.getElementById('editVenueId').value = venue ? venue.id : '';
+
+  // 加载类型选项
+  try {
+    const types = await api('/api/venue-types');
+    document.getElementById('venueType').innerHTML =
+      types.map(t => `<option value="${t.id}" ${venue && venue.type_id == t.id ? 'selected' : ''}>${t.name}</option>`).join('');
+  } catch (e) {}
+
+  if (venue) {
+    document.getElementById('venueName').value = venue.name;
+    document.getElementById('venueCapacity').value = venue.capacity || '';
+    document.getElementById('venueLocation').value = venue.location || '';
+    document.getElementById('venueDescription').value = venue.description || '';
+  } else {
+    document.getElementById('venueName').value = '';
+    document.getElementById('venueCapacity').value = '';
+    document.getElementById('venueLocation').value = '';
+    document.getElementById('venueDescription').value = '';
+  }
+  openModal('venueModal');
+}
+
+async function editVenue(id) {
+  try {
+    const venue = await api(`/api/venues/${id}`);
+    showVenueModal(venue);
+  } catch (e) {
+    toast('获取场地信息失败', 'error');
+  }
+}
+
+async function saveVenue() {
+  const id = document.getElementById('editVenueId').value;
+  const name = document.getElementById('venueName').value.trim();
+  const type_id = document.getElementById('venueType').value;
+  const capacity = parseInt(document.getElementById('venueCapacity').value) || 0;
+  const location = document.getElementById('venueLocation').value.trim();
+  const description = document.getElementById('venueDescription').value.trim();
+
+  if (!name) return toast('请输入场地名称', 'error');
+  if (!type_id) return toast('请选择场地类型', 'error');
+
+  try {
+    if (id) {
+      await api(`/api/venues/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ name, type_id: parseInt(type_id), capacity, location, description })
+      });
+      toast('场地已更新');
+    } else {
+      await api('/api/venues', {
+        method: 'POST',
+        body: JSON.stringify({ name, type_id: parseInt(type_id), capacity, location, description })
+      });
+      toast('场地已创建');
+    }
+    closeModal('venueModal');
+    loadAdminVenues();
+    loadStats();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+async function deleteVenue(id) {
+  if (!confirm('确定要删除此场地吗？')) return;
+  try {
+    await api(`/api/venues/${id}`, { method: 'DELETE' });
+    toast('场地已删除');
+    loadAdminVenues();
+    loadStats();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+// ==================== 类型管理 ====================
+async function loadAdminTypes() {
+  try {
+    const types = await api('/api/venue-types');
+    const tbody = document.getElementById('adminTypesBody');
+    if (types.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><p>暂无类型</p></td></tr>';
+      return;
+    }
+    tbody.innerHTML = types.map(t => `
+      <tr>
+        <td><strong>${t.name}</strong></td>
+        <td><span class="type-badge">${unitText(t.booking_unit)}</span></td>
+        <td>${t.description || '-'}</td>
+        <td>${t.sort_order}</td>
+        <td>
+          <button class="btn btn-outline btn-sm" onclick="editType(${t.id})">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteType(${t.id})">删除</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    toast('加载类型失败', 'error');
+  }
+}
+
+function showTypeModal(type = null) {
+  document.getElementById('typeModalTitle').textContent = type ? '编辑类型' : '新增类型';
+  document.getElementById('editTypeId').value = type ? type.id : '';
+
+  if (type) {
+    document.getElementById('typeName').value = type.name;
+    document.getElementById('typeUnit').value = type.booking_unit;
+    document.getElementById('typeDescription').value = type.description || '';
+    document.getElementById('typeSort').value = type.sort_order;
+  } else {
+    document.getElementById('typeName').value = '';
+    document.getElementById('typeUnit').value = 'hour';
+    document.getElementById('typeDescription').value = '';
+    document.getElementById('typeSort').value = '0';
+  }
+  openModal('typeModal');
+}
+
+function editType(id) {
+  api('/api/venue-types').then(types => {
+    const type = types.find(t => t.id === id);
+    if (type) showTypeModal(type);
+  });
+}
+
+async function saveType() {
+  const id = document.getElementById('editTypeId').value;
+  const name = document.getElementById('typeName').value.trim();
+  const booking_unit = document.getElementById('typeUnit').value;
+  const description = document.getElementById('typeDescription').value.trim();
+  const sort_order = parseInt(document.getElementById('typeSort').value) || 0;
+
+  if (!name) return toast('请输入类型名称', 'error');
+
+  try {
+    if (id) {
+      await api(`/api/venue-types/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ name, booking_unit, description, sort_order })
+      });
+      toast('类型已更新');
+    } else {
+      await api('/api/venue-types', {
+        method: 'POST',
+        body: JSON.stringify({ name, booking_unit, description, sort_order })
+      });
+      toast('类型已创建');
+    }
+    closeModal('typeModal');
+    loadAdminTypes();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+async function deleteType(id) {
+  if (!confirm('确定要删除此类型吗？')) return;
+  try {
+    await api(`/api/venue-types/${id}`, { method: 'DELETE' });
+    toast('类型已删除');
+    loadAdminTypes();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+// ==================== 模态框工具 ====================
+function openModal(id) {
+  document.getElementById(id).classList.add('show');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+// 点击遮罩关闭
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', (e) => {
+    if (e.target === el) el.classList.remove('show');
+  });
+});
+
+// ==================== 初始化 ====================
+checkAuth();
+showPage('home');
+</script>
+</body>
+</html>
