@@ -436,6 +436,8 @@ def get_bookings():
     """获取预约列表，支持筛选"""
     venue_id = request.args.get('venue_id', type=int)
     date = request.args.get('date')
+    date_from = request.args.get('date_from')
+    date_to = request.args.get('date_to')
     status = request.args.get('status')
     page = request.args.get('page', 1, type=int)
     page_size = request.args.get('page_size', 20, type=int)
@@ -449,6 +451,12 @@ def get_bookings():
     if date:
         conditions.append("b.booking_date = ?")
         params.append(date)
+    if date_from:
+        conditions.append("b.booking_date >= ?")
+        params.append(date_from)
+    if date_to:
+        conditions.append("b.booking_date <= ?")
+        params.append(date_to)
     if status:
         conditions.append("b.status = ?")
         params.append(status)
@@ -552,14 +560,14 @@ def create_booking():
     venue_id = data.get('venue_id')
     applicant_name = data.get('applicant_name', '').strip()
     applicant_phone = data.get('applicant_phone', '').strip()
-    applicant_dept = data.get('applicant_dept', '').strip()
+    applicant_org = data.get('applicant_org', '').strip()
     booking_date = data.get('booking_date')
     start_time = data.get('start_time')
     end_time = data.get('end_time')
     purpose = data.get('purpose', '').strip()
 
     # 参数验证
-    if not all([venue_id, applicant_name, booking_date, start_time, end_time]):
+    if not all([venue_id, applicant_name, applicant_phone, applicant_org, booking_date, start_time, end_time]):
         return jsonify({'error': '请填写完整的预约信息'}), 400
 
     # 检查时间格式
@@ -590,7 +598,7 @@ def create_booking():
         INSERT INTO booking (venue_id, applicant_name, applicant_phone, applicant_dept,
                             booking_date, start_time, end_time, purpose)
         VALUES (?,?,?,?,?,?,?,?)
-    ''', (venue_id, applicant_name, applicant_phone, applicant_dept,
+    ''', (venue_id, applicant_name, applicant_phone, applicant_org,
           booking_date, start_time, end_time, purpose))
     conn.commit()
     booking_id = cursor.lastrowid
@@ -626,8 +634,12 @@ def update_booking(booking_id):
 
     for field in updatable:
         if field in data:
-            fields.append(f"{field} = ?")
-            params.append(data[field].strip() if isinstance(data[field], str) else data[field])
+            if field == 'applicant_dept' and 'applicant_org' in data:
+                fields.append(f"applicant_dept = ?")
+                params.append(data['applicant_org'].strip())
+            else:
+                fields.append(f"{field} = ?")
+                params.append(data[field].strip() if isinstance(data[field], str) else data[field])
 
     if not fields:
         conn.close()

@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
 <title>场地预约系统</title>
 <style>
 /* ==================== CSS 变量与基础样式 ==================== */
@@ -462,12 +464,13 @@ tr:hover { background: var(--gray-50); }
   <header class="app-header">
     <h1>🏠 场地预约系统</h1>
     <nav class="nav">
-      <button class="active" onclick="showPage('home')" id="navHome">📋 首页</button>
-      <button onclick="showPage('booking')" id="navBooking">📝 预约申请</button>
-      <button onclick="showPage('query')" id="navQuery">🔍 预约查询</button>
-      <button onclick="showPage('admin')" id="navAdmin">⚙️ 管理后台</button>
-      <button onclick="doLogout()" id="navLogout" class="hidden">退出</button>
-    </nav>
+        <button class="active" onclick="showPage('home')" id="navHome">📋 首页</button>
+        <button onclick="showPage('booking')" id="navBooking">📝 预约申请</button>
+        <button onclick="showPage('calendar')" id="navCalendar">📅 预约日历</button>
+        <button onclick="showPage('query')" id="navQuery">🔍 预约查询</button>
+        <button onclick="showPage('admin')" id="navAdmin">⚙️ 管理后台</button>
+        <button onclick="doLogout()" id="navLogout" class="hidden">退出</button>
+      </nav>
   </header>
 
   <div class="main-content">
@@ -556,13 +559,13 @@ tr:hover { background: var(--gray-50); }
               <input type="text" id="applicantName" placeholder="请输入姓名">
             </div>
             <div class="form-group">
-              <label>联系电话</label>
+              <label>联系电话 *</label>
               <input type="tel" id="applicantPhone" placeholder="请输入电话">
             </div>
           </div>
           <div class="form-group">
-            <label>所属部门</label>
-            <input type="text" id="applicantDept" placeholder="请输入部门">
+            <label>所属公司/组织 *</label>
+            <input type="text" id="applicantOrg" placeholder="请输入公司或组织名称">
           </div>
           <div class="form-group">
             <label>使用目的 *</label>
@@ -608,7 +611,7 @@ tr:hover { background: var(--gray-50); }
                 <th>日期</th>
                 <th>时段</th>
                 <th>申请人</th>
-                <th>部门</th>
+                <th>公司/组织</th>
                 <th>目的</th>
                 <th>状态</th>
                 <th>申请时间</th>
@@ -621,6 +624,30 @@ tr:hover { background: var(--gray-50); }
           </table>
         </div>
         <div id="queryPagination" class="pagination"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 预约日历页 ==================== -->
+    <div id="pageCalendar" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>📅 预约日历</h2>
+          <div class="filter-bar" style="margin-bottom:0">
+            <select id="calendarVenue" onchange="renderCalendar()">
+              <option value="">全部场地</option>
+            </select>
+            <select id="calendarYear" onchange="renderCalendar()">
+              <option value="">年份</option>
+            </select>
+            <select id="calendarMonth" onchange="renderCalendar()">
+              <option value="">月份</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="goToCurrentMonth()">当前月份</button>
+          </div>
+        </div>
+        <div id="calendarContainer" style="padding:20px">
+          <div class="empty-state"><div class="icon">📅</div><p>加载中...</p></div>
+        </div>
       </div>
     </div>
 
@@ -928,6 +955,7 @@ function showPage(page) {
   // 页面初始化
   if (page === 'home') loadVenuesForHome();
   if (page === 'booking') initBookingPage();
+  if (page === 'calendar') initCalendarPage();
   if (page === 'query') initQueryPage();
   if (page === 'admin') initAdminPage();
 }
@@ -1207,10 +1235,12 @@ function goToStep3() {
 async function submitBooking() {
   const name = document.getElementById('applicantName').value.trim();
   const phone = document.getElementById('applicantPhone').value.trim();
-  const dept = document.getElementById('applicantDept').value.trim();
+  const org = document.getElementById('applicantOrg').value.trim();
   const purpose = document.getElementById('bookingPurpose').value.trim();
 
   if (!name) return toast('请输入申请人姓名', 'error');
+  if (!phone) return toast('请输入联系电话', 'error');
+  if (!org) return toast('请输入所属公司/组织', 'error');
   if (!purpose) return toast('请输入使用目的', 'error');
 
   const dateStr = formatDate(state.selectedDate);
@@ -1237,7 +1267,7 @@ async function submitBooking() {
         venue_id: state.selectedVenue.id,
         applicant_name: name,
         applicant_phone: phone,
-        applicant_dept: dept,
+        applicant_org: org,
         booking_date: dateStr,
         start_time: startTime,
         end_time: endTime,
@@ -1248,12 +1278,158 @@ async function submitBooking() {
     // 清空表单
     document.getElementById('applicantName').value = '';
     document.getElementById('applicantPhone').value = '';
-    document.getElementById('applicantDept').value = '';
+    document.getElementById('applicantOrg').value = '';
     document.getElementById('bookingPurpose').value = '';
     showPage('query');
   } catch (e) {
     toast(e.message, 'error');
   }
+}
+
+// ==================== 预约日历 ====================
+async function initCalendarPage() {
+  try {
+    const venues = await api('/api/venues');
+    const sel = document.getElementById('calendarVenue');
+    sel.innerHTML = '<option value="">全部场地</option>' +
+      venues.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+
+    // 填充年份和月份
+    const yearSel = document.getElementById('calendarYear');
+    const monthSel = document.getElementById('calendarMonth');
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    
+    // 填充年份（最近5年）
+    yearSel.innerHTML = '<option value="">年份</option>';
+    for (let y = currentYear - 2; y <= currentYear + 2; y++) {
+      yearSel.innerHTML += `<option value="${y}" ${y === currentYear ? 'selected' : ''}>${y}</option>`;
+    }
+
+    // 填充月份
+    monthSel.innerHTML = '<option value="">月份</option>';
+    for (let m = 1; m <= 12; m++) {
+      monthSel.innerHTML += `<option value="${m}" ${m === now.getMonth() + 1 ? 'selected' : ''}>${m}月</option>`;
+    }
+
+    renderCalendar();
+  } catch (e) {
+    toast('加载日历失败', 'error');
+  }
+}
+
+async function renderCalendar() {
+  const venueId = document.getElementById('calendarVenue').value;
+  const year = document.getElementById('calendarYear').value;
+  const month = document.getElementById('calendarMonth').value;
+
+  if (!year || !month) {
+    document.getElementById('calendarContainer').innerHTML = 
+      '<div class="empty-state"><div class="icon">📅</div><p>请选择年份和月份</p></div>';
+    return;
+  }
+
+  const container = document.getElementById('calendarContainer');
+  container.innerHTML = '<div class="empty-state"><p>加载中...</p></div>';
+
+  try {
+    // 获取该月的预约数据
+    const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
+    const endDate = `${year}-${String(month).padStart(2, '0')}-${new Date(year, month, 0).getDate()}`;
+
+    const data = await api(`/api/bookings?date_from=${startDate}&date_to=${endDate}${venueId ? `&venue_id=${venueId}` : ''}`);
+    const bookings = data.bookings || [];
+
+    // 构建日历
+    const calendarHTML = buildCalendar(year, month, bookings);
+    container.innerHTML = calendarHTML;
+  } catch (e) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📅</div><p>加载失败</p></div>';
+  }
+}
+
+function buildCalendar(year, month, bookings) {
+  const firstDay = new Date(year, month - 1, 1);
+  const lastDay = new Date(year, month, 0);
+  const startDate = firstDay.getDate();
+  const endDate = lastDay.getDate();
+  const startDayOfWeek = firstDay.getDay(); // 0 = 周日, 1 = 周一, ..., 6 = 周六
+
+  // 按日期分组预约
+  const bookingsByDate = {};
+  bookings.forEach(booking => {
+    if (!bookingsByDate[booking.booking_date]) {
+      bookingsByDate[booking.booking_date] = [];
+    }
+    bookingsByDate[booking.booking_date].push(booking);
+  });
+
+  let calendarHTML = `
+    <div style="text-align:center;margin-bottom:20px">
+      <h3 style="font-size:18px;font-weight:600">${year}年${month}月</h3>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7, 1fr);gap:10px">
+      <div style="text-align:center;font-weight:600;background:var(--gray-50);padding:10px;border-radius:8px">日</div>
+      <div style="text-align:center;font-weight:600;background:var(--gray-50);padding:10px;border-radius:8px">一</div>
+      <div style="text-align:center;font-weight:600;background:var(--gray-50);padding:10px;border-radius:8px">二</div>
+      <div style="text-align:center;font-weight:600;background:var(--gray-50);padding:10px;border-radius:8px">三</div>
+      <div style="text-align:center;font-weight:600;background:var(--gray-50);padding:10px;border-radius:8px">四</div>
+      <div style="text-align:center;font-weight:600;background:var(--gray-50);padding:10px;border-radius:8px">五</div>
+      <div style="text-align:center;font-weight:600;background:var(--gray-50);padding:10px;border-radius:8px">六</div>
+  `;
+
+  // 空白格子
+  for (let i = 0; i < startDayOfWeek; i++) {
+    calendarHTML += `<div style="border:1px solid var(--gray-200);border-radius:8px;height:120px;padding:8px;background:var(--gray-50)"></div>`;
+  }
+
+  // 日期格子
+  for (let date = 1; date <= endDate; date++) {
+    const currentDate = `${year}-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+    const dayBookings = bookingsByDate[currentDate] || [];
+    const hasBookings = dayBookings.length > 0;
+
+    let dayHTML = `
+      <div style="border:1px solid ${hasBookings ? 'var(--primary)' : 'var(--gray-200)'};
+                  border-radius:8px;height:120px;padding:8px;
+                  background:${hasBookings ? 'var(--primary-light)' : 'white'};
+                  position:relative">
+        <div style="font-weight:600;margin-bottom:4px">${date}</div>
+    `;
+
+    if (hasBookings) {
+      dayHTML += `<div style="font-size:12px;max-height:80px;overflow-y:auto">`;
+      dayBookings.forEach(booking => {
+        dayHTML += `
+          <div style="margin-bottom:4px;padding:2px 4px;background:${booking.status === 'approved' ? 'var(--success-light)' : 'var(--warning-light)'};
+                    border-radius:4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+                    cursor:pointer;transition:all 0.2s" 
+               onclick="showBookingDetail(${booking.id})" 
+               title="${booking.venue_name}\n${booking.start_time}-${booking.end_time}\n${booking.applicant_name}\n${booking.purpose}">
+            <span style="color:${booking.status === 'approved' ? 'var(--success)' : 'var(--warning)'}">
+              ${booking.start_time}-${booking.end_time}: ${booking.venue_name}
+            </span>
+          </div>
+        `;
+      });
+      dayHTML += `</div>`;
+    } else {
+      dayHTML += `<div style="font-size:12px;color:var(--gray-500);text-align:center;margin-top:20px">无预约</div>`;
+    }
+
+    dayHTML += `</div>`;
+    calendarHTML += dayHTML;
+  }
+
+  calendarHTML += `</div>`;
+  return calendarHTML;
+}
+
+function goToCurrentMonth() {
+  const now = new Date();
+  document.getElementById('calendarYear').value = now.getFullYear();
+  document.getElementById('calendarMonth').value = now.getMonth() + 1;
+  renderCalendar();
 }
 
 // ==================== 预约查询 ====================
